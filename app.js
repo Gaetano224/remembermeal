@@ -1182,6 +1182,7 @@
           applicationServerKey: urlBase64ToUint8Array(config.VAPID_PUBLIC_KEY)
         });
         await Store.savePushSubscription(sub);
+        await Store.saveSettings(state.settings);
         state.pushSubscription = sub;
         showToast("Notifiche Push attivate! Le riceverai anche a browser chiuso.");
       } catch (err) {
