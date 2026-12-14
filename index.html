@@ -41,15 +41,19 @@
         <button type="button" id="tab-signup" class="seg-btn" role="tab" aria-selected="false">Registrati</button>
       </div>
 
-      <form id="auth-form" class="stack-md" novalidate>
+      <form id="auth-form" name="login" method="post" autocomplete="on" class="stack-md" novalidate>
         <div class="field">
           <label for="auth-email">Email</label>
-          <input id="auth-email" type="email" autocomplete="email" placeholder="nome@esempio.it" required />
+          <input id="auth-email" name="username" type="email" autocomplete="username" placeholder="nome@esempio.it" required />
         </div>
         <div class="field">
           <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Minimo 6 caratteri" minlength="6" required />
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Minimo 6 caratteri" minlength="6" required />
         </div>
+        <label class="switch-label" style="font-size:0.88rem;">
+          <input id="auth-remember" type="checkbox" checked />
+          <span>Resta connesso su questo dispositivo</span>
+        </label>
         <div id="auth-error" class="form-error hidden" role="alert"></div>
         <button type="submit" id="auth-submit" class="btn btn-primary btn-full">Accedi</button>
       </form>

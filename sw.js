@@ -1,4 +1,4 @@
-const CACHE_NAME = "diario-alimentare-v1";
+const CACHE_NAME = "diario-alimentare-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

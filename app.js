@@ -53,7 +53,9 @@
     DEMO_USER: "diario_demo_user",
     ENTRIES: "diario_demo_entries",
     SETTINGS: "diario_demo_settings",
-    LOCAL_FIRED: "diario_local_notif_fired"
+    LOCAL_FIRED: "diario_local_notif_fired",
+    LAST_EMAIL: "remembermeal_last_email",
+    REMEMBER_ME: "remembermeal_remember_me"
   };
 
   const config = window.APP_CONFIG || {};
@@ -64,8 +66,36 @@
     typeof window.supabase.createClient === "function"
   );
 
+  const authStorageAdapter = {
+    getItem(key) {
+      return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
+    },
+    setItem(key, value) {
+      const keep = window.localStorage.getItem(LOCAL_KEYS.REMEMBER_ME) !== "false";
+      if (keep) {
+        window.localStorage.setItem(key, value);
+        window.sessionStorage.removeItem(key);
+      } else {
+        window.sessionStorage.setItem(key, value);
+        window.localStorage.removeItem(key);
+      }
+    },
+    removeItem(key) {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    }
+  };
+
   const supabaseClient = hasSupabaseConfig
-    ? window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY)
+    ? window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storageKey: "remembermeal-auth",
+          storage: authStorageAdapter
+        }
+      })
     : null;
 
   const state = {
@@ -369,6 +399,15 @@
       $("demo-login-btn").classList.remove("hidden");
     }
 
+    const savedEmail = localStorage.getItem(LOCAL_KEYS.LAST_EMAIL);
+    if (savedEmail && !$("auth-email").value) {
+      $("auth-email").value = savedEmail;
+    }
+    const rememberBox = $("auth-remember");
+    if (rememberBox) {
+      rememberBox.checked = localStorage.getItem(LOCAL_KEYS.REMEMBER_ME) !== "false";
+    }
+
     $("tab-login").addEventListener("click", () => setAuthTab("login"));
     $("tab-signup").addEventListener("click", () => setAuthTab("signup"));
 
@@ -376,6 +415,7 @@
       e.preventDefault();
       const email = $("auth-email").value.trim();
       const password = $("auth-password").value;
+      const remember = $("auth-remember") ? $("auth-remember").checked : true;
       const errorBox = $("auth-error");
       errorBox.classList.add("hidden");
 
@@ -383,6 +423,13 @@
         errorBox.textContent = "Inserisci un'email valida e una password di almeno 6 caratteri.";
         errorBox.classList.remove("hidden");
         return;
+      }
+
+      localStorage.setItem(LOCAL_KEYS.REMEMBER_ME, String(remember));
+      if (remember) {
+        localStorage.setItem(LOCAL_KEYS.LAST_EMAIL, email);
+      } else {
+        localStorage.removeItem(LOCAL_KEYS.LAST_EMAIL);
       }
 
       if (!hasSupabaseConfig) {
@@ -397,6 +444,12 @@
         if (state.authTab === "login") {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) throw error;
+          if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+            try {
+              const cred = new window.PasswordCredential({ id: email, password });
+              await navigator.credentials.store(cred);
+            } catch {}
+          }
           await onAuthenticated(data.user, "cloud");
         } else {
           const { data, error } = await supabaseClient.auth.signUp({ email, password });
