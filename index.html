@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f6f5e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Diario Cibo" />
+  <title>Diario Alimentare</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- AUTH VIEW -->
+  <main id="auth-view" class="auth-shell">
+    <section class="auth-card">
+      <div class="brand-lockup">
+        <img src="./icon.svg" alt="" class="brand-icon" width="44" height="44" />
+        <div>
+          <h1>Diario Alimentare</h1>
+          <p class="muted">Pasti, sintomi, umore e contesto in un unico posto.</p>
+        </div>
+      </div>
+
+      <div id="config-notice" class="banner banner-info hidden">
+        <strong>Configurazione Supabase non ancora inserita.</strong>
+        Puoi compilare <code>config.js</code> per il salvataggio cloud e le notifiche push, oppure provare subito l'app in modalità demo locale.
+      </div>
+
+      <div class="segmented auth-tabs" role="tablist">
+        <button type="button" id="tab-login" class="seg-btn active" role="tab" aria-selected="true">Accedi</button>
+        <button type="button" id="tab-signup" class="seg-btn" role="tab" aria-selected="false">Registrati</button>
+      </div>
+
+      <form id="auth-form" class="stack-md" novalidate>
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="nome@esempio.it" required />
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Minimo 6 caratteri" minlength="6" required />
+        </div>
+        <div id="auth-error" class="form-error hidden" role="alert"></div>
+        <button type="submit" id="auth-submit" class="btn btn-primary btn-full">Accedi</button>
+      </form>
+
+      <div id="demo-divider" class="divider hidden"><span>oppure</span></div>
+      <button type="button" id="demo-login-btn" class="btn btn-secondary btn-full hidden">
+        Prova subito in Modalità Demo Locale
+      </button>
+    </section>
+  </main>
+
+  <!-- APP VIEW -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand-inline">
+          <img src="./icon.svg" alt="" width="30" height="30" class="brand-icon-sm" />
+          <span class="brand-name">Diario Alimentare</span>
+          <span id="mode-badge" class="badge badge-demo hidden">Demo Locale</span>
+        </div>
+
+        <nav class="main-nav" aria-label="Navigazione principale">
+          <button type="button" class="nav-btn active" data-tab="diary">Diario</button>
+          <button type="button" class="nav-btn" data-tab="report">Tabella &amp; PDF</button>
+          <button type="button" class="nav-btn" data-tab="settings">Impostazioni</button>
+        </nav>
+
+        <div class="user-actions">
+          <span id="user-email-label" class="user-email"></span>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Esci</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: DIARIO GIORNALIERO -->
+      <section id="panel-diary" class="tab-panel">
+        <div class="date-bar card">
+          <button type="button" id="diary-prev-day" class="btn btn-icon" aria-label="Giorno precedente">&lsaquo;</button>
+          <div class="date-center">
+            <input type="date" id="diary-date-input" class="date-input" aria-label="Seleziona data" />
+            <div id="diary-date-human" class="date-human"></div>
+          </div>
+          <div class="date-right">
+            <button type="button" id="diary-today" class="btn btn-ghost btn-sm">Oggi</button>
+            <button type="button" id="diary-next-day" class="btn btn-icon" aria-label="Giorno successivo">&rsaquo;</button>
+          </div>
+        </div>
+
+        <p class="helper-note">
+          Nessun campo è obbligatorio: puoi compilare anche solo un dettaglio per pasto e salvare in qualsiasi momento.
+        </p>
+
+        <div id="meals-container" class="meals-grid">
+          <!-- Le 3 card (Colazione, Pranzo, Cena) vengono generate dinamicamente -->
+        </div>
+      </section>
+
+      <!-- TAB 2: TABELLA, PERIODI & EXPORT PDF -->
+      <section id="panel-report" class="tab-panel hidden">
+        <div class="card report-controls no-print">
+          <div class="controls-row">
+            <div class="control-group">
+              <span class="control-label">Periodo</span>
+              <div class="segmented" role="group" aria-label="Seleziona periodo">
+                <button type="button" class="seg-btn active" data-period="daily">Giornaliero</button>
+                <button type="button" class="seg-btn" data-period="weekly">Settimanale</button>
+                <button type="button" class="seg-btn" data-period="monthly">Mensile</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Visualizzazione</span>
+              <div class="segmented" role="group" aria-label="Seleziona visualizzazione">
+                <button type="button" class="seg-btn active" data-viewmode="table">Tabellare</button>
+                <button type="button" class="seg-btn" data-viewmode="cards">Schede</button>
+              </div>
+            </div>
+
+            <div class="control-actions">
+              <button type="button" id="export-pdf-btn" class="btn btn-primary">Esporta PDF</button>
+              <button type="button" id="print-btn" class="btn btn-secondary">Stampa</button>
+            </div>
+          </div>
+
+          <div class="controls-row controls-row-secondary">
+            <div class="period-nav">
+              <button type="button" id="report-prev" class="btn btn-icon" aria-label="Periodo precedente">&lsaquo;</button>
+              <span id="report-range-label" class="range-label"></span>
+              <button type="button" id="report-next" class="btn btn-icon" aria-label="Periodo successivo">&rsaquo;</button>
+              <button type="button" id="report-today" class="btn btn-ghost btn-sm">Oggi</button>
+            </div>
+
+            <div class="filters-inline">
+              <select id="filter-meal" class="select-input" aria-label="Filtra per pasto">
+                <option value="all">Tutti i pasti</option>
+                <option value="colazione">Solo Colazione</option>
+                <option value="pranzo">Solo Pranzo</option>
+                <option value="cena">Solo Cena</option>
+              </select>
+              <input type="search" id="filter-search" class="search-input" placeholder="Cerca cibo, sintomi, umore..." aria-label="Cerca nel diario" />
+            </div>
+          </div>
+        </div>
+
+        <div id="print-header" class="print-only">
+          <h1>Diario Alimentare</h1>
+          <p id="print-meta"></p>
+        </div>
+
+        <div id="report-summary" class="summary-strip"></div>
+
+        <div id="report-content" class="card report-surface">
+          <!-- Tabella o Schede renderizzate da app.js -->
+        </div>
+      </section>
+
+      <!-- TAB 3: IMPOSTAZIONI NOTIFICHE -->
+      <section id="panel-settings" class="tab-panel hidden">
+        <div class="settings-grid">
+          <div class="card stack-md">
+            <div>
+              <h2>Orari dei promemoria</h2>
+              <p class="muted">Scegli a che ora ricevere la notifica per ricordarti di compilare ogni pasto.</p>
+            </div>
+
+            <form id="settings-form" class="stack-md">
+              <div class="reminder-row">
+                <label class="switch-label">
+                  <input type="checkbox" id="notif-colazione-enabled" checked />
+                  <span class="meal-dot dot-colazione"></span>
+                  <span><strong>Colazione</strong></span>
+                </label>
+                <input type="time" id="notif-colazione-time" value="08:00" class="time-input" aria-label="Orario notifica colazione" />
+              </div>
+
+              <div class="reminder-row">
+                <label class="switch-label">
+                  <input type="checkbox" id="notif-pranzo-enabled" checked />
+                  <span class="meal-dot dot-pranzo"></span>
+                  <span><strong>Pranzo</strong></span>
+                </label>
+                <input type="time" id="notif-pranzo-time" value="14:00" class="time-input" aria-label="Orario notifica pranzo" />
+              </div>
+
+              <div class="reminder-row">
+                <label class="switch-label">
+                  <input type="checkbox" id="notif-cena-enabled" checked />
+                  <span class="meal-dot dot-cena"></span>
+                  <span><strong>Cena</strong></span>
+                </label>
+                <input type="time" id="notif-cena-time" value="23:00" class="time-input" aria-label="Orario notifica cena" />
+              </div>
+
+              <div class="timezone-row">
+                <span class="muted">Fuso orario rilevato:</span>
+                <strong id="timezone-label">Europe/Rome</strong>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Salva orari</button>
+            </form>
+          </div>
+
+          <div class="card stack-md">
+            <div>
+              <h2>Notifiche Push su questo dispositivo</h2>
+              <p class="muted">Attiva le notifiche push per riceverle automaticamente agli orari scelti, anche a browser chiuso.</p>
+            </div>
+
+            <div class="push-status-box">
+              <span class="muted">Stato attuale:</span>
+              <span id="push-status-pill" class="badge">Verifica in corso...</span>
+            </div>
+
+            <div class="stack-sm">
+              <button type="button" id="push-toggle-btn" class="btn btn-primary">Attiva notifiche su questo dispositivo</button>
+              <button type="button" id="push-test-btn" class="btn btn-secondary">Invia notifica di prova</button>
+            </div>
+
+            <div class="banner banner-subtle">
+              <strong>Nota per iPhone / iPad:</strong> su iOS (16.4+) le notifiche web push funzionano solo dopo aver toccato <em>Condividi &rarr; Aggiungi alla schermata Home</em> in Safari e aperto l'app dall'icona creata.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Librerie esterne via CDN (nessuna build richiesta per GitHub Pages) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
